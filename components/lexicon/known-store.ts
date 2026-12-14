@@ -1,5 +1,7 @@
 "use client";
 
+import { scopedName, learningChanged } from "@/lib/sync/scope";
+
 /**
  * Đánh dấu "đã thuộc" cho từ vựng ở chế độ khách: lưu trong localStorage của thiết bị.
  * Mọi từ mặc định là "chưa thuộc"; chỉ lưu id các từ đã thuộc.
@@ -26,7 +28,7 @@ export interface KnownSnapshot {
 const EMPTY: KnownSnapshot = { known: new Set<string>(), persisted: true };
 
 function storageKey(program: string): string {
-  return `${PREFIX}:${program}`;
+  return scopedName(`${PREFIX}:${program}`);
 }
 
 function storage(): Storage | null {
@@ -74,10 +76,10 @@ function emit(): void {
 
 /** Snapshot hiện tại của một chương trình (đọc localStorage lần đầu). Ổn định giữa các lần gọi. */
 export function getKnownSnapshot(program: string): KnownSnapshot {
-  let snapshot = snapshots.get(program);
+  let snapshot = snapshots.get(scopedName(program));
   if (!snapshot) {
     snapshot = { known: new Set(readFromStorage(program)), persisted: true };
-    snapshots.set(program, snapshot);
+    snapshots.set(scopedName(program), snapshot);
   }
   return snapshot;
 }
@@ -99,12 +101,13 @@ export function setWordKnown(program: string, id: string, known: boolean): boole
   } catch {
     persisted = false;
   }
-  snapshots.set(program, { known: next, persisted });
+  snapshots.set(scopedName(program), { known: next, persisted });
   emit();
+  learningChanged();
   return persisted;
 }
 
-/** Xoá bộ nhớ tạm trong module (dùng trong test). */
+/** Xoá bộ nhớ tạm sau phục hồi đồng bộ hoặc trong test. */
 export function resetKnownCache(): void {
   snapshots.clear();
   emit();

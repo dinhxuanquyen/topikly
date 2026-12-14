@@ -15,7 +15,7 @@ export async function ProgressPageContent({ program }: { program: Program }) {
     <PracticePageShell
       wide
       title="Tiến bộ của tôi"
-      description={`${program.name} · Kết quả học được lưu trên thiết bị của bạn.`}
+      description={`${program.name} · Theo dõi lịch sử, lịch ôn và lộ trình học của bạn.`}
       breadcrumb={[{ label: program.name, href: `/${program.slug}` }, { label: "Tiến bộ" }]}
     >
       <ProgressDashboard

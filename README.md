@@ -4,6 +4,7 @@
 Học lý thuyết theo cấp, đi theo lộ trình đến ngày thi, luyện từng dạng câu, thi thử như thật, được chấm bài Viết như có giáo viên, và học từ vựng qua cầu nối **Hán-Việt ↔ Hán-Hàn**.
 
 > Trạng thái: 🚧 Giai đoạn 1 (MVP) đang làm — xem [bảng tiến độ](docs/02-lo-trinh-trien-khai.md#tiến-độ).
+> Đăng nhập và đồng bộ tiến độ: xem [hướng dẫn Supabase](docs/09-dang-nhap-va-dong-bo.md) để cấu hình Auth, migration và kiểm tra trên hai thiết bị.
 > Mô hình sản phẩm tham khảo [Migii TOPIK](https://topik.migii.net/vi/) — xem [phân tích tham khảo](docs/03-phan-tich-tham-khao-migii.md).
 
 ---

@@ -1,5 +1,7 @@
 "use client";
 
+import { scopedName, learningChanged } from "@/lib/sync/scope";
+
 import { useSyncExternalStore } from "react";
 import {
   parseReviewCards,
@@ -18,19 +20,25 @@ const EMPTY: Snapshot = { cards: {}, persisted: true, ready: false };
 const snapshots = new Map<string, Snapshot>();
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((fn) => fn());
+export function invalidateReviewCache() {
+  snapshots.clear();
+  notify();
+}
 
 export function readReviewCards(program: string): Snapshot {
-  const cached = snapshots.get(program);
+  const cached = snapshots.get(scopedName(program));
   if (cached) return cached;
   let cards: ReviewCards = {};
   let persisted = true;
   try {
-    cards = parseReviewCards(JSON.parse(localStorage.getItem(PREFIX + program) ?? "[]"));
+    cards = parseReviewCards(
+      JSON.parse(localStorage.getItem(scopedName(PREFIX + program)) ?? "[]"),
+    );
   } catch {
     persisted = false;
   }
   const snapshot = { cards, ready: true, persisted };
-  snapshots.set(program, snapshot);
+  snapshots.set(scopedName(program), snapshot);
   return snapshot;
 }
 
@@ -43,7 +51,9 @@ export function rateWord(
   // Merge with disk so reviews made in another tab are preserved, even before its storage event.
   let current = readReviewCards(program).cards;
   try {
-    const disk = parseReviewCards(JSON.parse(localStorage.getItem(PREFIX + program) ?? "[]"));
+    const disk = parseReviewCards(
+      JSON.parse(localStorage.getItem(scopedName(PREFIX + program)) ?? "[]"),
+    );
     current = { ...disk, ...current };
     for (const [id, card] of Object.entries(disk))
       if (card.lastReviewedAt > (current[id]?.lastReviewedAt ?? 0)) current[id] = card;
@@ -53,12 +63,13 @@ export function rateWord(
   const cards = { ...current, [wordId]: scheduleReview(wordId, current[wordId], rating, now) };
   let persisted = true;
   try {
-    localStorage.setItem(PREFIX + program, JSON.stringify(Object.values(cards)));
+    localStorage.setItem(scopedName(PREFIX + program), JSON.stringify(Object.values(cards)));
   } catch {
     persisted = false;
   }
-  snapshots.set(program, { cards, persisted, ready: true });
+  snapshots.set(scopedName(program), { cards, persisted, ready: true });
   notify();
+  learningChanged();
   return persisted;
 }
 

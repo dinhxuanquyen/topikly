@@ -17,6 +17,7 @@
  *     Đề có phần Viết: bản ghi có thêm `selfPoints` (điểm người học tự chấm), cập nhật bằng `saveSelfPoints`.
  *     Chỉ thêm trường tuỳ chọn nên không cần nâng version DB.
  */
+import { scopedName, learningChanged } from "@/lib/sync/scope";
 import type { ExamKind, ExamResult } from "@/lib/exam/types";
 import {
   applySelfPoints,
@@ -42,10 +43,12 @@ export const MAX_RESULTS_PER_EXAM = 10;
 /** Không để một lần mở DB treo giao diện: quá hạn thì coi như không có IndexedDB. */
 const OPEN_TIMEOUT_MS = 4000;
 
-let dbPromise: Promise<IDBDatabase | null> | null = null;
+const connections = new Map<string, Promise<IDBDatabase | null>>();
 
 function openDb(): Promise<IDBDatabase | null> {
-  if (dbPromise) return dbPromise;
+  const name = scopedName(DB_NAME);
+  const cached = connections.get(name);
+  if (cached) return cached;
   const attempt = new Promise<IDBDatabase | null>((resolve) => {
     if (typeof indexedDB === "undefined") {
       resolve(null);
@@ -58,7 +61,7 @@ function openDb(): Promise<IDBDatabase | null> {
     };
     let request: IDBOpenDBRequest;
     try {
-      request = indexedDB.open(DB_NAME, DB_VERSION);
+      request = indexedDB.open(name, DB_VERSION);
     } catch {
       finish(null);
       return;
@@ -80,17 +83,17 @@ function openDb(): Promise<IDBDatabase | null> {
       // Tab khác nâng cấp DB: đóng để không chặn, lần sau mở lại.
       db.onversionchange = () => {
         db.close();
-        dbPromise = null;
+        connections.delete(name);
       };
       finish(db);
     };
     request.onerror = () => finish(null);
     request.onblocked = () => finish(null);
   });
-  dbPromise = attempt;
+  connections.set(name, attempt);
   // Mở thất bại thì lần gọi sau thử lại, không nhớ kết quả null mãi.
   void attempt.then((db) => {
-    if (db === null && dbPromise === attempt) dbPromise = null;
+    if (db === null && connections.get(name) === attempt) connections.delete(name);
   });
   return attempt;
 }
@@ -133,7 +136,7 @@ export function stashDraft(draft: ExamDraft): boolean {
   try {
     const storage = stashStorage();
     if (!storage) return false;
-    storage.setItem(STASH_PREFIX + draft.key, JSON.stringify(draft));
+    storage.setItem(scopedName(STASH_PREFIX + draft.key), JSON.stringify(draft));
     return true;
   } catch {
     return false;
@@ -142,7 +145,7 @@ export function stashDraft(draft: ExamDraft): boolean {
 
 function readStash(key: string): ExamDraft | null {
   try {
-    const raw = stashStorage()?.getItem(STASH_PREFIX + key);
+    const raw = stashStorage()?.getItem(scopedName(STASH_PREFIX + key));
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<ExamDraft> | null;
     if (
@@ -169,7 +172,7 @@ function dropStash(key: string, upToUpdatedAt?: number): void {
       const stash = readStash(key);
       if (stash && stash.updatedAt > upToUpdatedAt) return;
     }
-    storage.removeItem(STASH_PREFIX + key);
+    storage.removeItem(scopedName(STASH_PREFIX + key));
   } catch {
     // bỏ qua
   }
@@ -191,6 +194,7 @@ export async function saveDraft(draft: ExamDraft): Promise<boolean> {
     done.catch(() => undefined);
     tx.objectStore(STORE_DRAFTS).put(draft);
     await done;
+    learningChanged();
     dropStash(draft.key, draft.updatedAt);
     return true;
   } catch {
@@ -234,6 +238,7 @@ export async function clearDraft(
     done.catch(() => undefined);
     tx.objectStore(STORE_DRAFTS).delete(examKey(program, kind, examId));
     await done;
+    learningChanged();
     if (typeof window !== "undefined") window.dispatchEvent(new Event("topikly:exam-changed"));
     return true;
   } catch {
@@ -281,6 +286,7 @@ export async function saveResult(result: ExamResult, selfPoints?: SelfPoints): P
       for (const row of oldest) if (row.id !== undefined) store.delete(row.id);
     }
     await done;
+    learningChanged();
     if (typeof window !== "undefined") window.dispatchEvent(new Event("topikly:exam-changed"));
     return true;
   } catch {
@@ -343,6 +349,7 @@ export async function saveSelfPoints(result: ExamResult, selfPoints: SelfPoints)
     }
     store.put(updated);
     await done;
+    learningChanged();
     if (typeof window !== "undefined") window.dispatchEvent(new Event("topikly:exam-changed"));
     return true;
   } catch {

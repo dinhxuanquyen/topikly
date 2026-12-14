@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { useLearningHistory } from "./use-learning-history";
@@ -24,6 +25,7 @@ export function ProgressDashboard({
   catalog: PlannerCatalog;
   wordIds: string[];
 }) {
+  const { user } = useAuth();
   const history = useLearningHistory(program);
   const { known } = useKnownWords(program);
   const review = useReviewCards(program);
@@ -227,8 +229,9 @@ export function ProgressDashboard({
         )}
       </section>
       <p className="text-sm text-muted-foreground md:col-span-2">
-        Tiến độ thuộc trình duyệt này, chưa đồng bộ tài khoản. Xóa dữ liệu trình duyệt sẽ xóa lịch
-        sử học.
+        {user
+          ? "Bạn đang xem tiến độ của tài khoản. Xem trạng thái đồng bộ và nhập tiến độ khách tại trang Tài khoản."
+          : "Tiến độ thuộc trình duyệt này, chưa đồng bộ tài khoản. Xóa dữ liệu trình duyệt sẽ xóa lịch sử học."}
       </p>
     </div>
   );

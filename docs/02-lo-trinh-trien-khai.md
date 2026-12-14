@@ -22,13 +22,14 @@ Giai đoạn 4 ── Mở rộng: Nói, TOPIK I, EPS, app ───────
 ## Tiến độ
 
 > Cập nhật 2026-11-02 (thêm kiểm tra quy tắc Viết tức thì và trình soạn 원고지). ✅ xong · 🚧 đang làm · ⏳ chưa bắt đầu.
+> Bổ sung 2026-12-14: đã triển khai đăng nhập và đồng bộ tiến độ; cần cấu hình/kiểm chứng trên Supabase thật theo [hướng dẫn 09](09-dang-nhap-va-dong-bo.md).
 
 | Giai đoạn | Hạng mục | Trạng thái |
 |---|---|---|
 | 0 | Taxonomy dạng + kỹ năng con, đặc tả biên soạn (content-spec v0.3), 22 câu mẫu | ✅ |
 | 0 | Next.js + schema đa chương trình (Drizzle/Supabase), script validate nội dung, CI, khung 5 trụ | ✅ (chưa có staging) |
 | 1 | Trang chủ, điều hướng 5 trụ, chế độ khách (IndexedDB) | ✅ |
-| 1 | Đăng nhập Google/email, chuyển tiến độ khách lên tài khoản | ⏳ cần dự án Supabase |
+| 1 | Đăng nhập Google/email, chuyển tiến độ khách lên tài khoản | 🚧 mã nguồn, migration và kiểm thử cục bộ đã có; chờ cấu hình Supabase/Auth thật |
 | 1 | Trình làm bài trắc nghiệm (luyện tập + làm đề, đánh dấu, đồng hồ) | ✅ |
 | 1 | Trình phát audio: chế độ thi (phát 1 lần) / chế độ luyện (tua, 0.75–1.25×, lời thoại song ngữ) | ✅ (chế độ thi chờ Mini test Nghe để chạy thật) |
 | 1 | Luyện tập Nghe / Đọc / Viết theo dạng | ✅ (Viết: đề + đếm ký tự + bài mẫu) |
@@ -43,7 +44,7 @@ Giai đoạn 4 ── Mở rộng: Nói, TOPIK I, EPS, app ───────
 | 1 | Mobile: màn "Hôm nay" (mục tiêu ngày, chuỗi ngày học từ chế độ khách), chế độ tập trung khi làm bài, tổng kết buổi học | ✅ |
 | 1 | Beta 20–50 người | ⏳ cần đăng nhập + staging |
 | 2A | Chọn mục tiêu/ngày thi/phút học, nhiệm vụ từ nội dung thật, ưu tiên dạng sai placement, Mini cuối tuần, tự đánh dấu và chuỗi hoàn thành | ✅ chế độ khách; xem [hiện trạng và giới hạn](05-hien-trang-va-lo-trinh-khach.md) |
-| 2A | Đồng bộ tài khoản, tự ghi nhận nhiệm vụ, mở khóa tuần tự, nhắc học và tự điều chỉnh lịch | ⏳ |
+| 2A | Đồng bộ tài khoản, tự ghi nhận nhiệm vụ, mở khóa tuần tự, nhắc học và tự điều chỉnh lịch | 🚧 có đồng bộ và tự ghi nhận một phần; mở khóa, nhắc học, điều chỉnh lịch chưa làm |
 | 2B | Kiểm tra quy tắc Viết tức thì (không gọi API): đuôi -요/-습니다, chép đề, tiêu đề, gạch đầu dòng, khẩu ngữ, xưng 저/제, ý kiến cá nhân ở 53, rào đón và chia đoạn ở 54, một câu mỗi chỗ trống 51–52; hiện khi luyện và ở kết quả Mini Viết | ✅ (chưa kiểm tra "thiếu ý đề 54"; xem [06](06-kiem-tra-quy-tac-viet.md)) |
 | 2B | Trình soạn 원고지 (khung 300/700 ô theo cấu hình, thụt đầu đoạn, dấu câu treo cuối dòng, chữ số hai chữ một ô, tô lỗi quy tắc trên ô) và ô gõ IBT, chọn được ở Luyện tập và Mini Viết | ✅ (xem [07](07-trinh-soan-wongoji.md)) |
 | 2B | Chấm AI theo rubric, hiệu chỉnh | ⏳ |

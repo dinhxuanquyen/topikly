@@ -6,6 +6,8 @@ import type { PracticeSkill } from "@/lib/practice/types";
 
 /** Một lượt trả lời (nộp bài). Lưu mọi lượt để sau này tính tiến bộ theo thời gian. */
 export interface AnswerRecord {
+  /** Định danh đồng bộ ổn định, không phụ thuộc khoá IndexedDB của thiết bị. */
+  syncId?: string;
   /** Khoá tự tăng của IndexedDB; chưa có trước khi ghi. */
   id?: number;
   program: string;

@@ -1,3 +1,4 @@
+import { scopedName, learningChanged } from "@/lib/sync/scope";
 /**
  * Nháp bài Viết của chế độ khách, lưu bằng localStorage (đủ nhỏ: vài KB mỗi đề).
  *
@@ -26,7 +27,7 @@ const PREFIX = "topikly:writing-draft:v1";
 const MAX_FIELD_CHARS = 5000;
 
 export function draftKey(program: string, promptId: string): string {
-  return `${PREFIX}:${program}:${promptId}`;
+  return scopedName(`${PREFIX}:${program}:${promptId}`);
 }
 
 /** Nháp có rỗng không (không có chữ nào, không có ý nào được đánh dấu). */
@@ -98,9 +99,11 @@ export async function saveDraft(
     if (!store) return false;
     if (isDraftEmpty(draft)) {
       store.removeItem(draftKey(program, promptId));
+      learningChanged();
       return true;
     }
     store.setItem(draftKey(program, promptId), JSON.stringify({ ...draft, savedAt: Date.now() }));
+    learningChanged();
     return true;
   } catch {
     return false;
@@ -112,6 +115,7 @@ export async function clearDraft(program: string, promptId: string): Promise<boo
     const store = storage();
     if (!store) return false;
     store.removeItem(draftKey(program, promptId));
+    learningChanged();
     return true;
   } catch {
     return false;

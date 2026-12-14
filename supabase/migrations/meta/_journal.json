@@ -15,6 +15,13 @@
       "when": 1792907774852,
       "tag": "0002_placement_exam_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797258888851,
+      "tag": "0003_learning_sync",
+      "breakpoints": true
     }
   ]
 }

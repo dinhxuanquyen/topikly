@@ -11,6 +11,7 @@
  *   answers  (khoá tự tăng, index byProgram)  — mỗi lượt nộp bài
  *   progress (khoá `${program}:${questionId}`, index byProgram) — trạng thái mới nhất của câu
  */
+import { scopedName, learningChanged } from "@/lib/sync/scope";
 import {
   applyAnswerToProgress,
   applyMarkToProgress,
@@ -27,11 +28,13 @@ const DB_VERSION = 1;
 const STORE_ANSWERS = "answers";
 const STORE_PROGRESS = "progress";
 
-let dbPromise: Promise<IDBDatabase | null> | null = null;
+const connections = new Map<string, Promise<IDBDatabase | null>>();
 
 function openDb(): Promise<IDBDatabase | null> {
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise<IDBDatabase | null>((resolve) => {
+  const name = scopedName(DB_NAME);
+  const cached = connections.get(name);
+  if (cached) return cached;
+  const pending = new Promise<IDBDatabase | null>((resolve) => {
     let settled = false;
     const timer = setTimeout(() => finish(null), 4000);
     const finish = (db: IDBDatabase | null) => {
@@ -49,7 +52,7 @@ function openDb(): Promise<IDBDatabase | null> {
     }
     let request: IDBOpenDBRequest;
     try {
-      request = indexedDB.open(DB_NAME, DB_VERSION);
+      request = indexedDB.open(name, DB_VERSION);
     } catch {
       finish(null);
       return;
@@ -70,14 +73,18 @@ function openDb(): Promise<IDBDatabase | null> {
       // Tab khác nâng cấp DB: đóng để không chặn, lần sau mở lại.
       db.onversionchange = () => {
         db.close();
-        dbPromise = null;
+        connections.delete(name);
       };
       finish(db);
     };
     request.onerror = () => finish(null);
     request.onblocked = () => finish(null);
   });
-  return dbPromise;
+  connections.set(name, pending);
+  void pending.then((db) => {
+    if (!db) connections.delete(name);
+  });
+  return pending;
 }
 
 function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
@@ -110,7 +117,8 @@ export function subscribeGuestChanges(listener: Listener): () => void {
   };
 }
 
-function notifyChanged(): void {
+export function notifyChanged(): void {
+  learningChanged();
   statsCache = new Map();
   for (const listener of [...listeners]) {
     try {
@@ -131,7 +139,10 @@ export async function recordAnswer(answer: Omit<AnswerRecord, "id">): Promise<bo
     const tx = db.transaction([STORE_ANSWERS, STORE_PROGRESS], "readwrite");
     const done = transactionDone(tx);
     done.catch(() => undefined); // tránh unhandledrejection nếu ném lỗi trước khi await
-    tx.objectStore(STORE_ANSWERS).add(answer);
+    tx.objectStore(STORE_ANSWERS).add({
+      ...answer,
+      ...(typeof crypto.randomUUID === "function" ? { syncId: crypto.randomUUID() } : {}),
+    });
     const progressStore = tx.objectStore(STORE_PROGRESS);
     const prev = (await requestToPromise(
       progressStore.get(progressKey(answer.program, answer.questionId)),
@@ -217,7 +228,8 @@ export async function loadAnswers(program: string): Promise<AnswerRecord[]> {
  * chung một lần đọc; kết quả được cache tới lần ghi kế tiếp.
  */
 export function loadStatsByType(program: string): Promise<Record<string, TypeStats>> {
-  const cached = statsCache.get(program);
+  const cacheKey = scopedName(program);
+  const cached = statsCache.get(cacheKey);
   if (cached) return cached.promise;
   const pending = (async () => {
     try {
@@ -232,7 +244,7 @@ export function loadStatsByType(program: string): Promise<Record<string, TypeSta
       return {};
     }
   })();
-  statsCache.set(program, { at: Date.now(), promise: pending });
+  statsCache.set(cacheKey, { at: Date.now(), promise: pending });
   return pending;
 }
 

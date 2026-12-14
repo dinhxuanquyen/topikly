@@ -1,5 +1,7 @@
 "use client";
 
+import { scopedName, learningChanged } from "@/lib/sync/scope";
+
 import { useSyncExternalStore } from "react";
 import { parsePlan, type StudyPlan } from "@/lib/planner/plan";
 
@@ -13,19 +15,23 @@ const EMPTY: Snapshot = { plan: null, persisted: true, ready: false };
 const snapshots = new Map<string, Snapshot>();
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
+export function invalidatePlanCache() {
+  snapshots.clear();
+  notify();
+}
 
 export function readPlan(program: string): Snapshot {
-  const cached = snapshots.get(program);
+  const cached = snapshots.get(scopedName(program));
   if (cached) return cached;
   let plan: StudyPlan | null = null;
   try {
-    const raw = localStorage.getItem(PREFIX + program);
+    const raw = localStorage.getItem(scopedName(PREFIX + program));
     if (raw) plan = parsePlan(JSON.parse(raw), program);
   } catch {
     /* Trình duyệt chặn lưu trữ hoặc dữ liệu hỏng: vẫn cho lập kế hoạch. */
   }
   const snapshot = { plan, persisted: true, ready: true };
-  snapshots.set(program, snapshot);
+  snapshots.set(scopedName(program), snapshot);
   return snapshot;
 }
 
@@ -34,12 +40,13 @@ export function writePlan(program: string, plan: StudyPlan): boolean {
   if (!parsePlan(plan, program)) return false;
   let persisted = true;
   try {
-    localStorage.setItem(PREFIX + program, JSON.stringify(plan));
+    localStorage.setItem(scopedName(PREFIX + program), JSON.stringify(plan));
   } catch {
     persisted = false;
   }
-  snapshots.set(program, { plan, persisted, ready: true });
+  snapshots.set(scopedName(program), { plan, persisted, ready: true });
   notify();
+  learningChanged();
   return persisted;
 }
 
