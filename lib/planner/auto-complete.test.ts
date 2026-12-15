@@ -37,6 +37,58 @@ const answer = (id: string, overrides: Partial<AnswerRecord> = {}): AnswerRecord
   ...overrides,
 });
 describe("tự ghi nhận nhiệm vụ", () => {
+  it("học bù chỉ nhận lượt sau khi bắt đầu, không đánh dấu bài lặp ở ngày khác", () => {
+    const oldId = "2026-11-02:practice:R01";
+    const catchCatalog: PlannerCatalog = {
+      ...catalog,
+      resources: [
+        { id: "R01", kind: "practice", href: "/r1", title: "Đọc 1", level: 3, questionIds: ["q1"] },
+        { id: "R02", kind: "practice", href: "/r2", title: "Đọc 2", level: 3, questionIds: ["q2"] },
+      ],
+    };
+    const catchPlan: StudyPlan = {
+      ...plan,
+      startDate: "2026-11-02",
+      catchUp: { day: "2026-11-03", startedAt: now - 500, minutes: 30, taskIds: [oldId] },
+    };
+    expect(
+      autoCompletePlan(
+        catchPlan,
+        catchCatalog,
+        [answer("q1", { answeredAt: now - 600 })],
+        [],
+        {},
+        now,
+      ),
+    ).toBe(catchPlan);
+    const next = autoCompletePlan(catchPlan, catchCatalog, [answer("q1")], [], {}, now);
+    expect(next.completed).toEqual({ [oldId]: "2026-11-03" });
+    expect(next.catchUp).toEqual(catchPlan.catchUp);
+    expect(
+      autoCompletePlan(
+        { ...catchPlan, catchUp: { ...catchPlan.catchUp!, day: "2026-11-02" } },
+        catchCatalog,
+        [answer("q1")],
+        [],
+        {},
+        now,
+      ).completed,
+    ).toEqual({});
+  });
+  it("không tự ghi nhận bài bù trùng tài nguyên hôm nay hoặc ngữ pháp chỉ được mở", () => {
+    const catchPlan: StudyPlan = {
+      ...plan,
+      startDate: "2026-11-02",
+      catchUp: {
+        day: "2026-11-03",
+        startedAt: now - 500,
+        minutes: 30,
+        taskIds: ["2026-11-02:practice:R01", "2026-11-02:grammar:g1"],
+      },
+    };
+    const next = autoCompletePlan(catchPlan, catalog, [answer("q1"), answer("q2")], [], {}, now);
+    expect(next.completed).toEqual({ "2026-11-03:practice:R01": "2026-11-03" });
+  });
   it("đếm câu khác nhau, không tính lượt trùng, câu bỏ trống, ngày cũ hoặc chương trình khác", () => {
     for (const rows of [
       [answer("q1"), answer("q1")],

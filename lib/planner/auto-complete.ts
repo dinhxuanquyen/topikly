@@ -2,8 +2,9 @@ import type { AnswerRecord } from "@/components/practice/guest-stats";
 import type { ExamResultRecord } from "@/components/exam/exam-state";
 import type { ReviewCards } from "@/lib/lexicon/review-schedule";
 import { dateKey, generateDays, type PlannerCatalog, type StudyPlan } from "./plan";
+import { activeCatchUp } from "./catch-up";
 
-/** Only today's tasks: a single attempt must never complete repeated lessons on other days. */
+/** Chỉ hôm nay và bài học bù đã chọn; không dùng một lượt học để hoàn thành nhiều ngày lặp. */
 export function autoCompletePlan(
   plan: StudyPlan,
   catalog: PlannerCatalog,
@@ -14,12 +15,16 @@ export function autoCompletePlan(
 ): StudyPlan {
   const today = dateKey(new Date(now));
   const day = generateDays(plan, catalog).find((item) => item.date === today);
-  if (!day) return plan;
-  const inWindow = (time: number) =>
-    time >= (plan.createdAt ?? 0) && time <= now && dateKey(new Date(time)) === today;
+  const catchUp = activeCatchUp(plan, catalog, today);
+  if (!day && !catchUp.length) return plan;
   const completed = { ...plan.completed };
   let changed = false;
-  for (const task of day.tasks) {
+  for (const task of [...(day?.tasks ?? []), ...catchUp]) {
+    const since = catchUp.some((item) => item.taskId === task.taskId)
+      ? Math.max(plan.createdAt ?? 0, plan.catchUp!.startedAt)
+      : (plan.createdAt ?? 0);
+    const inWindow = (time: number) =>
+      time >= since && time <= now && dateKey(new Date(time)) === today;
     if (completed[task.taskId]) continue;
     let done = false;
     if (task.kind === "practice" && task.questionIds?.length) {

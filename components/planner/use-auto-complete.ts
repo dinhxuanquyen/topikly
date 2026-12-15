@@ -24,6 +24,7 @@ export function useAutoComplete(
         plan.targetLevel,
         plan.minutesPerDay,
         plan.weakTypeCodes,
+        plan.catchUp,
       ])
     : "";
   useEffect(() => {

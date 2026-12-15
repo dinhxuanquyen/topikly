@@ -46,6 +46,61 @@ async function create() {
 }
 
 describe("Lộ trình của khách", () => {
+  it("xem trước học bù, bắt đầu, hoàn thành ngày gốc và kết thúc vẫn giữ dấu", async () => {
+    const today = dateKey(new Date());
+    const yesterday = addDays(today, -1);
+    const catchCatalog: PlannerCatalog = {
+      ...catalog,
+      resources: [
+        ...catalog.resources,
+        { id: "v2", kind: "vocab", title: "건강 — sức khỏe", href: "/v2", level: 3 },
+        { id: "g2", kind: "grammar", title: "-더라도", href: "/g2", level: 3 },
+        {
+          id: "R02",
+          kind: "practice",
+          title: "Đọc câu ngắn",
+          href: "/r2",
+          level: 3,
+          questionIds: ["q2"],
+        },
+      ],
+    };
+    writePlan(program, {
+      version: 1,
+      program,
+      startDate: yesterday,
+      examDate: addDays(today, 7),
+      targetLevel: 3,
+      minutesPerDay: 15,
+      weakTypeCodes: [],
+      completed: {},
+    });
+    const view = render(
+      <StudyPlanner program={program} catalog={catchCatalog} placementExamId={null} />,
+    );
+    const region = await screen.findByRole("region", { name: "Học bù hôm nay" });
+    expect(within(region).queryAllByRole("checkbox")).toHaveLength(0);
+    fireEvent.click(within(region).getByRole("button", { name: "Bắt đầu học bù" }));
+    expect(within(region).getByRole("heading", { name: "Học bù hôm nay" })).toHaveFocus();
+    const selected = readPlan(program).plan!.catchUp!.taskIds;
+    expect(selected).toHaveLength(3);
+    for (const checkbox of within(region).getAllByRole("checkbox")) fireEvent.click(checkbox);
+    expect(within(region).getByRole("status")).toHaveTextContent("Đã hoàn thành phiên học bù");
+    expect(Object.keys(readPlan(program).plan!.completed)).toEqual(selected);
+    expect(selected.every((id) => id.startsWith(yesterday))).toBe(true);
+    view.unmount();
+    render(<StudyPlanner program={program} catalog={catchCatalog} placementExamId={null} />);
+    const restored = await screen.findByRole("region", { name: "Học bù hôm nay" });
+    expect(
+      within(restored)
+        .getAllByRole("checkbox")
+        .every((box) => (box as HTMLInputElement).checked),
+    ).toBe(true);
+    fireEvent.click(within(restored).getByRole("button", { name: "Kết thúc phiên học bù" }));
+    expect(readPlan(program).plan!.catchUp).toBeUndefined();
+    expect(screen.getByRole("heading", { name: "Nhiệm vụ hôm nay" })).toHaveFocus();
+    expect(Object.keys(readPlan(program).plan!.completed)).toEqual(selected);
+  });
   it("tạo, đánh dấu, mở lại còn tiến độ, nhận thay đổi từ tab khác", async () => {
     const first = mount();
     await create();

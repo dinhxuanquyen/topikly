@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
-import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { loadLatestResult } from "@/components/exam/exam-store";
 import {
@@ -13,20 +12,16 @@ import {
   isDateKey,
   planStreak,
   type PlannerCatalog,
-  type ResourceKind,
   type StudyPlan,
 } from "@/lib/planner/plan";
 import { readPlan, useStudyPlan, writePlan } from "./plan-store";
 import { useAutoComplete } from "./use-auto-complete";
+import { CatchUpPanel } from "./catch-up-panel";
+import { PlanTaskList } from "./task-list";
+import { useAuth } from "@/components/auth/auth-provider";
 
 const inputClass =
   "mt-1 min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
-const kindLabels: Record<ResourceKind, string> = {
-  vocab: "Từ vựng",
-  grammar: "Ngữ pháp",
-  practice: "Luyện tập",
-  mini_test: "Mini test",
-};
 function subscribeDate(listener: () => void) {
   const timer = window.setInterval(listener, 60_000);
   window.addEventListener("focus", listener);
@@ -241,6 +236,7 @@ function PlanForm({
 }
 
 export function StudyPlanner({ program, catalog, placementExamId }: Props) {
+  const { user } = useAuth();
   const { plan, persisted, ready } = useStudyPlan(program);
   const today = useSyncExternalStore(
     subscribeDate,
@@ -360,9 +356,15 @@ export function StudyPlanner({ program, catalog, placementExamId }: Props) {
         ) : null}
       </section>
 
+      <CatchUpPanel program={program} plan={usablePlan} catalog={catalog} today={today} />
+
       <section aria-labelledby="daily-plan-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="daily-plan-heading" className="text-xl font-bold">
+          <h2
+            id="daily-plan-heading"
+            tabIndex={-1}
+            className="text-xl font-bold focus-visible:rounded focus-visible:outline-2 focus-visible:outline-ring"
+          >
             {current?.date === today ? "Nhiệm vụ hôm nay" : "Nhiệm vụ theo ngày"}
           </h2>
           <label className="text-sm">
@@ -388,49 +390,13 @@ export function StudyPlanner({ program, catalog, placementExamId }: Props) {
             Bạn có thể xem trước bài học. Đánh dấu hoàn thành sẽ mở từ ngày học này.
           </p>
         ) : null}
-        <ul className="mt-4 divide-y divide-border">
-          {current?.tasks.map((task) => (
-            <li key={task.taskId} className="flex items-start gap-3 py-4">
-              <label className="flex min-h-11 min-w-11 items-center justify-center rounded-lg focus-within:ring-3 focus-within:ring-ring/50">
-                <input
-                  type="checkbox"
-                  aria-label={`Hoàn thành: ${task.title}`}
-                  checked={Boolean(usablePlan.completed[task.taskId])}
-                  disabled={future}
-                  onChange={(event) => toggle(task.taskId, event.target.checked)}
-                  className="size-5 accent-primary"
-                />
-              </label>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-muted-foreground">
-                  {kindLabels[task.kind]} · {task.minutes} phút
-                  {task.priority ? " · Ưu tiên từ test trình độ" : ""}
-                </p>
-                {task.kind === "practice" && task.questionIds?.length ? (
-                  <p className="text-sm text-muted-foreground">
-                    Tự hoàn thành khi trả lời {Math.min(5, task.questionIds.length)} câu khác nhau
-                    trong hôm nay.
-                  </p>
-                ) : null}
-                <Link
-                  href={task.href}
-                  className="inline-block min-h-11 py-2 text-base font-semibold underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  {task.title}
-                </Link>
-                {task.kind === "vocab" && (
-                  <Link
-                    href={`/${program}/ly-thuyet/tu-vung/on-tap?tu=${encodeURIComponent(task.id)}`}
-                    aria-label={`Ôn flashcard: ${task.title}`}
-                    className="flex min-h-11 w-fit items-center text-sm font-semibold text-primary underline underline-offset-4"
-                  >
-                    Ôn flashcard
-                  </Link>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <PlanTaskList
+          program={program}
+          tasks={current?.tasks ?? []}
+          completed={usablePlan.completed}
+          disabled={future}
+          onToggle={toggle}
+        />
         {current && !current.tasks.length ? (
           <p className="py-4 text-muted-foreground">
             Chưa có nội dung phù hợp. Hãy đổi cấp mục tiêu để tạo lại lộ trình.
@@ -444,14 +410,15 @@ export function StudyPlanner({ program, catalog, placementExamId }: Props) {
         ) : null}
         <p className="mt-3 text-sm text-muted-foreground">
           Luyện tập, nộp Mini test và ôn từ bằng flashcard trong hôm nay được tự ghi nhận khi bạn
-          quay lại lộ trình. Các bài còn lại có thể tự đánh dấu sau khi học xong. Mini test chỉ được
-          xếp mỗi ngày thứ 7 nếu đủ thời gian làm trọn đề. Bài học lặp lại để ôn tập; phần Nghe
-          thiếu audio sẽ ghi rõ là đọc lời thoại.
+          quay lại lộ trình. Các bài còn lại có thể tự đánh dấu sau khi học xong. Trong lịch gốc,
+          Mini test được xếp mỗi ngày thứ 7 nếu đủ thời gian làm trọn đề. Bài học lặp lại để ôn tập;
+          phần Nghe thiếu audio sẽ ghi rõ là đọc lời thoại.
         </p>
       </section>
       <p className="text-sm text-muted-foreground">
-        Lộ trình lưu trên trình duyệt này, chưa đồng bộ tài khoản. Xóa dữ liệu trình duyệt sẽ xóa kế
-        hoạch và tiến độ.
+        {user
+          ? "Lộ trình thuộc tài khoản của bạn. Xem trạng thái đồng bộ tại trang Tài khoản."
+          : "Lộ trình lưu trên trình duyệt này, chưa đồng bộ tài khoản. Xóa dữ liệu trình duyệt sẽ xóa kế hoạch và tiến độ."}
       </p>
     </div>
   );

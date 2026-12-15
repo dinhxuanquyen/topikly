@@ -23,6 +23,7 @@ export function daysBetween(start: string, end: string): number {
 }
 
 const daySchema = z.string().refine(isDateKey);
+const minutesSchema = z.union([z.literal(15), z.literal(30), z.literal(60), z.literal(90)]);
 export const planSchema = z
   .object({
     version: z.literal(1),
@@ -31,7 +32,19 @@ export const planSchema = z
     startDate: daySchema,
     examDate: daySchema,
     targetLevel: z.number().int().positive(),
-    minutesPerDay: z.union([z.literal(15), z.literal(30), z.literal(60), z.literal(90)]),
+    minutesPerDay: minutesSchema,
+    catchUp: z
+      .object({
+        day: daySchema,
+        startedAt: z.number().finite().nonnegative(),
+        minutes: minutesSchema,
+        taskIds: z
+          .array(z.string().min(1).max(200))
+          .min(1)
+          .max(20)
+          .refine((ids) => new Set(ids).size === ids.length),
+      })
+      .optional(),
     weakTypeCodes: z.array(z.string().max(64)).max(100),
     completed: z
       .record(z.string().max(200), daySchema)

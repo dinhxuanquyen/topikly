@@ -206,6 +206,7 @@ describe("đồng bộ với kho IndexedDB thực tế", () => {
       examDate: "2027-01-14",
       targetLevel: 4,
       minutesPerDay: 30,
+      catchUp: { day: "2026-12-15", startedAt: 100, minutes: 15, taskIds: ["2026-12-14:vocab:v1"] },
       weakTypeCodes: [],
       completed: {},
     });
@@ -220,6 +221,7 @@ describe("đồng bộ với kho IndexedDB thực tế", () => {
     expect((await loadWritingDraft("topik-ii", "w54-0002"))?.essay).toBe("새로운 내용");
     expect(readReviewCards("topik-ii").cards["word-1"]?.rating).toBe("good");
     expect(readPlan("topik-ii").plan?.targetLevel).toBe(4);
+    expect(readPlan("topik-ii").plan?.catchUp?.taskIds).toEqual(["2026-12-14:vocab:v1"]);
   });
   it("không nhập khách tự động; nhập theo yêu cầu, retry không nhân lịch sử", async () => {
     setLearningOwner(null);
