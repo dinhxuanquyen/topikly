@@ -24,6 +24,7 @@ Giai đoạn 4 ── Mở rộng: Nói, TOPIK I, EPS, app ───────
 > Cập nhật 2026-11-02 (thêm kiểm tra quy tắc Viết tức thì và trình soạn 원고지). ✅ xong · 🚧 đang làm · ⏳ chưa bắt đầu.
 > Bổ sung 2026-12-14: đã triển khai đăng nhập và đồng bộ tiến độ; cần cấu hình/kiểm chứng trên Supabase thật theo [hướng dẫn 09](09-dang-nhap-va-dong-bo.md).
 > Bổ sung 2026-12-15: [phiên học bù](10-phien-hoc-bu.md) theo thời gian học thêm, tự ghi nhận vào nhiệm vụ của ngày gốc; chưa tự giãn lịch hoặc đổi ngày thi.
+> Bổ sung 2026-12-16: [xuất lịch học .ics](11-xuat-lich-hoc.md) theo giờ Việt Nam/Hàn Quốc, tùy chọn nhắc trước 10 phút trong ứng dụng lịch; chưa có nhắc email/PWA hoặc đồng bộ lịch hai chiều.
 
 | Giai đoạn | Hạng mục | Trạng thái |
 |---|---|---|
@@ -47,6 +48,7 @@ Giai đoạn 4 ── Mở rộng: Nói, TOPIK I, EPS, app ───────
 | 2A | Chọn mục tiêu/ngày thi/phút học, nhiệm vụ từ nội dung thật, ưu tiên dạng sai placement, Mini cuối tuần, tự đánh dấu và chuỗi hoàn thành | ✅ chế độ khách; xem [hiện trạng và giới hạn](05-hien-trang-va-lo-trinh-khach.md) |
 | 2A | Đồng bộ tài khoản, tự ghi nhận nhiệm vụ, mở khóa tuần tự, nhắc học và tự điều chỉnh lịch | 🚧 có đồng bộ và tự ghi nhận một phần; mở khóa, nhắc học, điều chỉnh lịch chưa làm |
 | 2A | Phiên học bù từ các nhiệm vụ còn thiếu, chọn quỹ thời gian, tự ghi nhận và lưu cùng lộ trình | ✅ |
+| 2A | Xuất các buổi học sắp tới sang lịch cá nhân (.ics), chọn giờ/múi giờ và báo nhắc | ✅ |
 | 2B | Kiểm tra quy tắc Viết tức thì (không gọi API): đuôi -요/-습니다, chép đề, tiêu đề, gạch đầu dòng, khẩu ngữ, xưng 저/제, ý kiến cá nhân ở 53, rào đón và chia đoạn ở 54, một câu mỗi chỗ trống 51–52; hiện khi luyện và ở kết quả Mini Viết | ✅ (chưa kiểm tra "thiếu ý đề 54"; xem [06](06-kiem-tra-quy-tac-viet.md)) |
 | 2B | Trình soạn 원고지 (khung 300/700 ô theo cấu hình, thụt đầu đoạn, dấu câu treo cuối dòng, chữ số hai chữ một ô, tô lỗi quy tắc trên ô) và ô gõ IBT, chọn được ở Luyện tập và Mini Viết | ✅ (xem [07](07-trinh-soan-wongoji.md)) |
 | 2B | Chấm AI theo rubric, hiệu chỉnh | ⏳ |

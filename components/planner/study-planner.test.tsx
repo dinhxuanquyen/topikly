@@ -104,32 +104,34 @@ describe("Lộ trình của khách", () => {
   it("tạo, đánh dấu, mở lại còn tiến độ, nhận thay đổi từ tab khác", async () => {
     const first = mount();
     await create();
-    const checkbox = screen.getAllByRole("checkbox")[0]!;
+    const checkbox = screen.getAllByRole("checkbox", { name: /^Hoàn thành:/ })[0]!;
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();
     expect(Object.keys(readPlan(program).plan!.completed)).toHaveLength(1);
     first.unmount();
     mount();
     expect(await screen.findByRole("heading", { name: "Lộ trình đến 3급" })).toBeVisible();
-    expect(screen.getAllByRole("checkbox")[0]).toBeChecked();
+    expect(screen.getAllByRole("checkbox", { name: /^Hoàn thành:/ })[0]).toBeChecked();
     const saved = readPlan(program).plan!;
     localStorage.setItem(
       `topikly:study-plan:v1:${program}`,
       JSON.stringify({ ...saved, completed: {} }),
     );
     fireEvent(window, new StorageEvent("storage", { key: `topikly:study-plan:v1:${program}` }));
-    expect(screen.getAllByRole("checkbox")[0]).not.toBeChecked();
+    expect(screen.getAllByRole("checkbox", { name: /^Hoàn thành:/ })[0]).not.toBeChecked();
   });
 
   it("cho xem ngày tương lai nhưng chỉ đánh dấu từ ngày học; hủy đổi mục tiêu giữ tiến độ", async () => {
     mount();
     await create();
-    fireEvent.click(screen.getAllByRole("checkbox")[0]!);
+    fireEvent.click(screen.getAllByRole("checkbox", { name: /^Hoàn thành:/ })[0]!);
     fireEvent.change(screen.getByLabelText("Ngày học"), {
       target: { value: addDays(dateKey(new Date()), 1) },
     });
     expect(
-      screen.getAllByRole("checkbox").every((input) => (input as HTMLInputElement).disabled),
+      screen
+        .getAllByRole("checkbox", { name: /^Hoàn thành:/ })
+        .every((input) => (input as HTMLInputElement).disabled),
     ).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Đổi mục tiêu" }));
     fireEvent.change(screen.getByLabelText("Cấp mục tiêu"), { target: { value: "4" } });
@@ -145,8 +147,8 @@ describe("Lộ trình của khách", () => {
     mount();
     await create();
     expect(screen.getByRole("alert")).toHaveTextContent("Trình duyệt không lưu được lộ trình");
-    fireEvent.click(screen.getAllByRole("checkbox")[0]!);
-    expect(screen.getAllByRole("checkbox")[0]).toBeChecked();
+    fireEvent.click(screen.getAllByRole("checkbox", { name: /^Hoàn thành:/ })[0]!);
+    expect(screen.getAllByRole("checkbox", { name: /^Hoàn thành:/ })[0]).toBeChecked();
     set.mockRestore();
   });
 

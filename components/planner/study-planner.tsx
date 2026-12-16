@@ -17,6 +17,7 @@ import {
 import { readPlan, useStudyPlan, writePlan } from "./plan-store";
 import { useAutoComplete } from "./use-auto-complete";
 import { CatchUpPanel } from "./catch-up-panel";
+import { CalendarExport } from "./calendar-export";
 import { PlanTaskList } from "./task-list";
 import { useAuth } from "@/components/auth/auth-provider";
 
@@ -357,6 +358,12 @@ export function StudyPlanner({ program, catalog, placementExamId }: Props) {
       </section>
 
       <CatchUpPanel program={program} plan={usablePlan} catalog={catalog} today={today} />
+
+      <CalendarExport
+        key={usablePlan.createdAt ?? usablePlan.startDate}
+        plan={usablePlan}
+        catalog={catalog}
+      />
 
       <section aria-labelledby="daily-plan-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
