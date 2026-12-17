@@ -9,6 +9,7 @@ import type { VocabWord } from "@/lib/lexicon/types";
 import { useKnownWords } from "./known-store";
 import { rateWord, useReviewCards } from "./review-store";
 import { subscribeClock } from "@/components/progress/use-clock";
+import { TypingPrompt } from "./typing-prompt";
 
 const LABELS: Record<ReviewRating, string> = {
   again: "Chưa nhớ",
@@ -53,6 +54,7 @@ export function FlashcardStudy({
     () => 0,
   );
   const [level, setLevel] = useState("");
+  const [mode, setMode] = useState<"flip" | "typing">("flip");
   const [deck, setDeck] = useState<VocabWord[] | null>(() => (targeted ? words.slice(0, 1) : null));
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -97,6 +99,19 @@ export function FlashcardStudy({
           thiết bị.
         </p>
       )}
+      {(!word || (targeted && index === 0 && !revealed)) && (
+        <label className="block max-w-sm text-sm font-semibold">
+          Cách ôn flashcard
+          <select
+            value={mode}
+            onChange={(event) => setMode(event.target.value as typeof mode)}
+            className="mt-2 min-h-11 w-full rounded-xl border border-input bg-background px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <option value="flip">Nhìn từ Hàn · nhớ nghĩa Việt</option>
+            <option value="typing">Nhìn nghĩa Việt · gõ từ Hàn</option>
+          </select>
+        </label>
+      )}
       {deck && word ? (
         <>
           <div className="flex items-center justify-between gap-3">
@@ -111,10 +126,24 @@ export function FlashcardStudy({
             <p className="text-sm text-muted-foreground">
               Cấp {word.level} · {word.pos_name_vi}
             </p>
-            <h2 lang="ko" className="mt-4 text-4xl font-semibold break-keep">
-              {word.hangul}
+            <h2
+              lang={mode === "typing" && !revealed ? "vi" : "ko"}
+              className="mt-4 text-3xl font-semibold break-keep"
+            >
+              {mode === "typing" && !revealed ? word.meaning_vi : word.hangul}
             </h2>
-            {!revealed ? (
+            {mode === "typing" && (
+              <TypingPrompt
+                key={`${index}:${word.id}`}
+                hangul={word.hangul}
+                revealed={revealed}
+                onReveal={() => {
+                  ratingLock.current = false;
+                  setRevealed(true);
+                }}
+              />
+            )}
+            {!revealed && mode === "flip" ? (
               <Button
                 className="mt-6 min-h-11"
                 onClick={() => {
@@ -124,7 +153,7 @@ export function FlashcardStudy({
               >
                 Hiện nghĩa
               </Button>
-            ) : (
+            ) : revealed ? (
               <div className="mt-4 space-y-4">
                 <p className="text-xl font-semibold">{word.meaning_vi}</p>
                 {word.hanja && (
@@ -155,7 +184,7 @@ export function FlashcardStudy({
                   Xem giải thích và gia đình từ
                 </Link>
               </div>
-            )}
+            ) : null}
           </section>
           {revealed && (
             <fieldset>

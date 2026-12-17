@@ -25,6 +25,68 @@ const word: VocabWord = {
 };
 afterEach(() => vi.restoreAllMocks());
 describe("Flashcard", () => {
+  it("gõ đúng mở từ nhưng chỉ lưu một lượt sau khi tự đánh giá; mở lại giữ lịch ôn", async () => {
+    const program = "flash-typing-good";
+    const view = render(<FlashcardStudy program={program} words={[word]} />);
+    fireEvent.change(await screen.findByLabelText("Cách ôn flashcard"), {
+      target: { value: "typing" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu ôn 1 thẻ" }));
+    expect(screen.getByRole("heading", { name: word.meaning_vi })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: word.hangul })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: "Bạn nhớ từ này đến đâu?" }),
+    ).not.toBeInTheDocument();
+    const input = screen.getByLabelText("Gõ từ tiếng Hàn");
+    fireEvent.change(input, { target: { value: word.hangul.normalize("NFD") } });
+    fireEvent.click(screen.getByRole("button", { name: "Kiểm tra từ" }));
+    expect(screen.getByText(/Khớp chính tả của thẻ\./)).toHaveFocus();
+    expect(screen.getByRole("heading", { name: word.hangul })).toBeVisible();
+    expect(input).toHaveAttribute("readonly");
+    expect(readReviewCards(program).cards[word.id]).toBeUndefined();
+    const rating = screen.getByRole("button", { name: "Đã nhớ 3 ngày" });
+    fireEvent.click(rating);
+    fireEvent.click(rating);
+    expect(readReviewCards(program).cards[word.id]?.reviews).toBe(1);
+    view.unmount();
+    render(<FlashcardStudy program={program} words={[word]} />);
+    expect(await screen.findByRole("button", { name: "Bắt đầu ôn" })).toBeDisabled();
+  });
+  it("gõ khác từ trên thẻ hiện phản hồi, đổi thẻ xóa câu gõ và vẫn dùng lịch ôn cũ", async () => {
+    const program = "flash-typing-next";
+    const next = { ...word, id: "v2", hangul: "사회", meaning_vi: "xã hội" };
+    render(<FlashcardStudy program={program} words={[word, next]} />);
+    fireEvent.change(await screen.findByLabelText("Cách ôn flashcard"), {
+      target: { value: "typing" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu ôn 2 thẻ" }));
+    fireEvent.change(screen.getByLabelText("Gõ từ tiếng Hàn"), { target: { value: "경재" } });
+    fireEvent.click(screen.getByRole("button", { name: "Kiểm tra từ" }));
+    expect(screen.getByText(/Chưa khớp chính tả/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Chưa nhớ 10 phút" }));
+    expect(screen.getByRole("heading", { name: next.meaning_vi })).toBeVisible();
+    expect(screen.getByLabelText("Gõ từ tiếng Hàn")).toHaveValue("");
+    expect(screen.getByLabelText("Gõ từ tiếng Hàn")).toHaveFocus();
+    expect(readReviewCards(program).cards[word.id]?.rating).toBe("again");
+    fireEvent.click(screen.getByRole("button", { name: "Kết thúc phiên" }));
+    expect(readReviewCards(program).cards[next.id]).toBeUndefined();
+  });
+  it("từ được giao cho phép chọn gõ, xem từ không tự lưu; vẫn báo lỗi lưu trữ khi đánh giá", async () => {
+    const program = "flash-typing-target";
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    render(<FlashcardStudy program={program} words={[word]} targeted />);
+    fireEvent.change(await screen.findByLabelText("Cách ôn flashcard"), {
+      target: { value: "typing" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Xem từ để học lại" }));
+    expect(screen.getByText(/Bạn đã xem từ để học lại/)).toBeVisible();
+    expect(readReviewCards(program).cards[word.id]).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Chưa nhớ 10 phút" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Không lưu được lịch ôn");
+    expect(readReviewCards(program).cards[word.id]?.reviews).toBe(1);
+  });
   it("ôn trực tiếp từ được giao dù chưa đến hạn và quay về lộ trình", async () => {
     const program = "flash-plan-target";
     rateWord(program, word.id, "easy");
