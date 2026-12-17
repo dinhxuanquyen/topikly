@@ -79,6 +79,7 @@ export function PracticeRunner({
   const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "failed">("idle");
   const [showSummary, setShowSummary] = useState(false);
   const summaryRef = useRef<HTMLHeadingElement>(null);
+  const focusAfterSummary = useRef(false);
 
   const groupId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -158,6 +159,10 @@ export function PracticeRunner({
 
   useEffect(() => {
     if (showSummary) focusAndReveal(summaryRef.current);
+    else if (focusAfterSummary.current) {
+      focusAfterSummary.current = false;
+      focusAndReveal(headingRef.current);
+    }
   }, [showSummary]);
 
   // ---- phím 1–4 chọn đáp án (ngoài phím mũi tên của radio)
@@ -304,16 +309,17 @@ export function PracticeRunner({
   }
 
   function reviewWrong() {
-    const wrongIndex = questions.findIndex((q) => {
+    const wrongQuestions = questions.filter((q) => {
       const qs = questionState(state, q.id);
       return qs.result ? !qs.result.correct : qs.restoredCorrect === false;
     });
+    if (!wrongQuestions.length) return;
+    focusAfterSummary.current = true;
     setShowSummary(false);
-    if (wrongIndex === -1) return;
-    dispatch({ type: "retry", id: questions[wrongIndex]!.id });
-    if (wrongIndex === index) {
-      focusAndReveal(headingRef.current);
-    } else {
+    // Mở lại mọi câu sai để "Tiếp tục" lần lượt đi qua cả nhóm, không chỉ câu sai đầu tiên.
+    for (const question of wrongQuestions) dispatch({ type: "retry", id: question.id });
+    const wrongIndex = questions.findIndex((q) => q.id === wrongQuestions[0]!.id);
+    if (wrongIndex !== index) {
       goTo(wrongIndex);
     }
   }
@@ -348,6 +354,7 @@ export function PracticeRunner({
           ref={summaryRef}
           data={summaryData()}
           exitHref={exitHref}
+          reviewHref={`/${program}/luyen-tap/on-tap`}
           onReviewWrong={reviewWrong}
         />
       ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,17 +13,21 @@ import { useStudyPlan } from "@/components/planner/plan-store";
 import { useAutoComplete } from "@/components/planner/use-auto-complete";
 import { dateKey, generateDays, type PlannerCatalog } from "@/lib/planner/plan";
 import type { PracticeTypeSummary } from "@/lib/practice/types";
+import type { ReviewItem } from "@/lib/practice/review";
+import { dueQuestionReviews, questionReviewSchedule } from "@/lib/practice/review-schedule";
 
 export function ProgressDashboard({
   program,
   types,
   catalog,
   wordIds,
+  reviewCatalog,
 }: {
   program: string;
   types: PracticeTypeSummary[];
   catalog: PlannerCatalog;
   wordIds: string[];
+  reviewCatalog: ReviewItem[];
 }) {
   const { user } = useAuth();
   const history = useLearningHistory(program);
@@ -36,6 +40,10 @@ export function ProgressDashboard({
     () => 0,
   );
   useAutoComplete(program, catalog, plan, now ? dateKey(new Date(now)) : "");
+  const scheduled = useMemo(
+    () => questionReviewSchedule(program, reviewCatalog, history.answers, history.exams, now),
+    [program, reviewCatalog, history.answers, history.exams, now],
+  );
   if (!history.ready || !now || !review.ready)
     return <p role="status">Đang tổng hợp tiến bộ trên thiết bị…</p>;
   const summary = progressSummary(history.answers, program, now);
@@ -65,7 +73,7 @@ export function ProgressDashboard({
           className={buttonVariants({ className: "min-h-11" })}
           href={`/${program}/luyen-tap/on-tap`}
         >
-          Ôn câu sai
+          Ôn đến hạn · {dueQuestionReviews(scheduled, now).length} câu
         </Link>
         <Link
           className={buttonVariants({ variant: "outline", className: "min-h-11" })}

@@ -500,6 +500,53 @@ describe("PracticeRunner: khôi phục tiến độ khách", () => {
 });
 
 describe("PracticeRunner: tiến độ và tổng kết", () => {
+  it("tổng kết mở lại mọi câu sai, giữ câu đúng và lần lượt cho làm lại không hiện đáp án cũ", async () => {
+    const third = { ...QUESTION_2, id: "r10-0003" };
+    render(
+      <PracticeRunner
+        program="topik-ii"
+        questions={[QUESTION_1, QUESTION_2, third]}
+        freshAttempt
+      />,
+    );
+    for (const [index, question] of [QUESTION_1, QUESTION_2, third].entries()) {
+      respondWith(
+        checkResponse({
+          questionId: question.id,
+          selectedLabel: index === 1 ? "③" : "①",
+          correct: index === 1,
+        }),
+      );
+      choose(index === 1 ? "③" : "①");
+      fireEvent.click(screen.getByRole("button", { name: "Nộp bài" }));
+      await screen.findByRole("heading", { name: index === 1 ? "Đúng" : "Sai", level: 2 });
+      fireEvent.click(
+        screen.getByRole("button", { name: index === 2 ? "Xem tổng kết" : "Tiếp tục" }),
+      );
+    }
+    expect(await screen.findByRole("link", { name: "Xem lịch ôn câu hỏi" })).toHaveAttribute(
+      "href",
+      "/topik-ii/luyen-tap/on-tap",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ôn lại câu sai" }));
+    expect(screen.getByRole("progressbar", { name: "Tiến độ bài luyện" })).toHaveAttribute(
+      "aria-valuenow",
+      "1",
+    );
+    expect(
+      screen.getAllByRole("radio").every((input) => !(input as HTMLInputElement).checked),
+    ).toBe(true);
+    respondWith(checkResponse({ questionId: QUESTION_1.id }));
+    choose("③");
+    fireEvent.click(screen.getByRole("button", { name: "Nộp bài" }));
+    await screen.findByRole("heading", { name: "Đúng", level: 2 });
+    fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    expect(screen.getByRole("button", { name: "Câu 3" })).toHaveAttribute("aria-current", "step");
+    expect(screen.queryByRole("heading", { name: "Sai", level: 2 })).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("radio").every((input) => !(input as HTMLInputElement).checked),
+    ).toBe(true);
+  });
   it("thanh tiến độ tăng sau khi nộp; câu cuối có 'Xem tổng kết' với số câu đúng và bẫy đã mắc", async () => {
     respondWith(checkResponse({ correct: false, selectedLabel: "①" }));
     render(
@@ -530,6 +577,7 @@ describe("PracticeRunner: tiến độ và tổng kết", () => {
     // Ôn lại câu sai: quay về câu đó, mở khoá để làm lại.
     fireEvent.click(screen.getByRole("button", { name: "Ôn lại câu sai" }));
     expect(screen.getByRole("radio", { name: /①/ })).not.toBeDisabled();
+    expect(screen.getByRole("heading", { name: /Câu 1\/1/ })).toHaveFocus();
     expect(screen.getByRole("button", { name: "Nộp bài" })).toBeInTheDocument();
   });
 

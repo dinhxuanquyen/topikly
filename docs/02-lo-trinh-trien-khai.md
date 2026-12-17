@@ -26,6 +26,7 @@ Giai đoạn 4 ── Mở rộng: Nói, TOPIK I, EPS, app ───────
 > Bổ sung 2026-12-15: [phiên học bù](10-phien-hoc-bu.md) theo thời gian học thêm, tự ghi nhận vào nhiệm vụ của ngày gốc; chưa tự giãn lịch hoặc đổi ngày thi.
 > Bổ sung 2026-12-16: [xuất lịch học .ics](11-xuat-lich-hoc.md) theo giờ Việt Nam/Hàn Quốc, tùy chọn nhắc trước 10 phút trong ứng dụng lịch; chưa có nhắc email/PWA hoặc đồng bộ lịch hai chiều.
 > Bổ sung 2026-12-17: [flashcard gõ từ tiếng Hàn](12-flashcard-go-tu.md) từ nghĩa Việt, phản hồi chính tả và dùng chung lịch ôn hiện có.
+> Bổ sung 2026-12-17: [chu trình ôn câu](13-chu-trinh-on-cau.md) theo lịch 1/3/7/14/30 ngày, ưu tiên lỗi lặp, phiên 5/10 câu và làm lại toàn bộ câu sai sau tổng kết.
 
 | Giai đoạn | Hạng mục | Trạng thái |
 |---|---|---|
@@ -42,6 +43,7 @@ Giai đoạn 4 ── Mở rộng: Nói, TOPIK I, EPS, app ───────
 | 1 | Full test | ⏳ cần nội dung + audio (đề nhiều phần Nghe + Viết + Đọc đã hỗ trợ ở backend) |
 | 1 | Lý thuyết: từ vựng, Hán tự, ngữ pháp, bảng so sánh | ✅ |
 | 1 | Flashcard nhìn nghĩa Việt → gõ từ Hàn, kiểm tra chính tả và tự đánh giá mức nhớ | ✅ |
+| 1 | Ôn trắc nghiệm theo lịch, ưu tiên lỗi lặp, phiên 5/10 câu và làm lại mọi câu sai | ✅ |
 | 1 | Test trình độ (placement-01, 12 câu Đọc) | ✅ |
 | 1 | Blog: trang danh sách / chuyên mục / bài, SEO (metadata, JSON-LD, sitemap, robots), 5 bài đầu ([blog-spec](blog-spec.md)) | ✅ (bài nháp đã duyệt nội dung, chờ điền `reviewed_by`) |
 | 1 | Giao diện mới theo Figma: xanh da trời, Nunito, nút kiểu phím, mèo Topi; landing có câu làm thử thật và "Bài viết mới" | ✅ |

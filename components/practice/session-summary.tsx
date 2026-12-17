@@ -30,8 +30,8 @@ function formatDuration(ms: number): string {
  */
 export const SessionSummary = forwardRef<
   HTMLHeadingElement,
-  { data: SessionSummaryData; exitHref?: string; onReviewWrong?: () => void }
->(function SessionSummary({ data, exitHref, onReviewWrong }, ref) {
+  { data: SessionSummaryData; exitHref?: string; reviewHref?: string; onReviewWrong?: () => void }
+>(function SessionSummary({ data, exitHref, reviewHref, onReviewWrong }, ref) {
   const wrong = data.total - data.correct;
   return (
     <section aria-labelledby="session-summary" className="anim-slide-up space-y-4">
@@ -90,6 +90,20 @@ export const SessionSummary = forwardRef<
       </div>
 
       <div className="flex flex-col items-center gap-3 pt-1">
+        {reviewHref && (
+          <div className="w-full rounded-2xl bg-surface p-4 text-sm leading-6">
+            <p>
+              Làm đúng sau khi đọc lời giải là bước sửa lỗi. Hãy quay lại ôn khi đến hạn để kiểm tra
+              khả năng nhớ sau một khoảng thời gian.
+            </p>
+            <Link
+              className="mt-2 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
+              href={reviewHref}
+            >
+              Xem lịch ôn câu hỏi
+            </Link>
+          </div>
+        )}
         {wrong > 0 && onReviewWrong ? (
           <button
             type="button"
