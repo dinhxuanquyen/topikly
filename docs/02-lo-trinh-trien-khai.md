@@ -27,6 +27,7 @@ Giai đoạn 4 ── Mở rộng: Nói, TOPIK I, EPS, app ───────
 > Bổ sung 2026-12-16: [xuất lịch học .ics](11-xuat-lich-hoc.md) theo giờ Việt Nam/Hàn Quốc, tùy chọn nhắc trước 10 phút trong ứng dụng lịch; chưa có nhắc email/PWA hoặc đồng bộ lịch hai chiều.
 > Bổ sung 2026-12-17: [flashcard gõ từ tiếng Hàn](12-flashcard-go-tu.md) từ nghĩa Việt, phản hồi chính tả và dùng chung lịch ôn hiện có.
 > Bổ sung 2026-12-17: [chu trình ôn câu](13-chu-trinh-on-cau.md) theo lịch 1/3/7/14/30 ngày, ưu tiên lỗi lặp, phiên 5/10 câu và làm lại toàn bộ câu sai sau tổng kết.
+> Bổ sung 2026-12-18: [đổi ngày thi giữ tiến độ](14-doi-ngay-thi-giu-tien-do.md), xem trước số ngày/nhiệm vụ và kiểm tra cấu hình mới nhất trước khi lưu.
 
 | Giai đoạn | Hạng mục | Trạng thái |
 |---|---|---|
@@ -53,6 +54,7 @@ Giai đoạn 4 ── Mở rộng: Nói, TOPIK I, EPS, app ───────
 | 2A | Đồng bộ tài khoản, tự ghi nhận nhiệm vụ, mở khóa tuần tự, nhắc học và tự điều chỉnh lịch | 🚧 có đồng bộ và tự ghi nhận một phần; mở khóa, nhắc học, điều chỉnh lịch chưa làm |
 | 2A | Phiên học bù từ các nhiệm vụ còn thiếu, chọn quỹ thời gian, tự ghi nhận và lưu cùng lộ trình | ✅ |
 | 2A | Xuất các buổi học sắp tới sang lịch cá nhân (.ics), chọn giờ/múi giờ và báo nhắc | ✅ |
+| 2A | Đổi ngày thi, giữ ngày bắt đầu/dấu hoàn thành/phiên học bù; xem trước và chặn ghi đè cấu hình cũ | ✅ |
 | 2B | Kiểm tra quy tắc Viết tức thì (không gọi API): đuôi -요/-습니다, chép đề, tiêu đề, gạch đầu dòng, khẩu ngữ, xưng 저/제, ý kiến cá nhân ở 53, rào đón và chia đoạn ở 54, một câu mỗi chỗ trống 51–52; hiện khi luyện và ở kết quả Mini Viết | ✅ (chưa kiểm tra "thiếu ý đề 54"; xem [06](06-kiem-tra-quy-tac-viet.md)) |
 | 2B | Trình soạn 원고지 (khung 300/700 ô theo cấu hình, thụt đầu đoạn, dấu câu treo cuối dòng, chữ số hai chữ một ô, tô lỗi quy tắc trên ô) và ô gõ IBT, chọn được ở Luyện tập và Mini Viết | ✅ (xem [07](07-trinh-soan-wongoji.md)) |
 | 2B | Chấm AI theo rubric, hiệu chỉnh | ⏳ |

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { loadLatestResult } from "@/components/exam/exam-store";
 import {
@@ -20,6 +20,7 @@ import { CatchUpPanel } from "./catch-up-panel";
 import { CalendarExport } from "./calendar-export";
 import { PlanTaskList } from "./task-list";
 import { useAuth } from "@/components/auth/auth-provider";
+import { RescheduleForm } from "./reschedule-form";
 
 const inputClass =
   "mt-1 min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -238,6 +239,18 @@ function PlanForm({
 
 export function StudyPlanner({ program, catalog, placementExamId }: Props) {
   const { user } = useAuth();
+  return (
+    <ScopedStudyPlanner
+      key={`${program}:${user?.id ?? "guest"}`}
+      program={program}
+      catalog={catalog}
+      placementExamId={placementExamId}
+    />
+  );
+}
+
+function ScopedStudyPlanner({ program, catalog, placementExamId }: Props) {
+  const { user } = useAuth();
   const { plan, persisted, ready } = useStudyPlan(program);
   const today = useSyncExternalStore(
     subscribeDate,
@@ -245,6 +258,9 @@ export function StudyPlanner({ program, catalog, placementExamId }: Props) {
     () => "",
   );
   const [editing, setEditing] = useState(false);
+  const [rescheduling, setRescheduling] = useState(false);
+  const [message, setMessage] = useState("");
+  const dateButton = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
   useAutoComplete(program, catalog, plan, today);
   if (!ready || !today)
@@ -267,6 +283,7 @@ export function StudyPlanner({ program, catalog, placementExamId }: Props) {
         previous={usablePlan}
         onDone={() => {
           setEditing(false);
+          setRescheduling(false);
           setSelected(null);
         }}
         onCancel={() => setEditing(false)}
@@ -315,14 +332,38 @@ export function StudyPlanner({ program, catalog, placementExamId }: Props) {
               Thi dự kiến {displayDate(usablePlan.examDate)} · {usablePlan.minutesPerDay} phút/ngày
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className={buttonVariants({ variant: "outline", className: "min-h-11 px-4" })}
-          >
-            Đổi mục tiêu
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              ref={dateButton}
+              type="button"
+              aria-expanded={rescheduling}
+              aria-controls="reschedule-panel"
+              onClick={() => {
+                if (rescheduling) document.getElementById("reschedule-heading")?.focus();
+                setRescheduling(true);
+                setMessage("");
+              }}
+              className={buttonVariants({ variant: "outline", className: "min-h-11 px-4" })}
+            >
+              Đổi ngày thi
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(true);
+                setRescheduling(false);
+              }}
+              className={buttonVariants({ variant: "outline", className: "min-h-11 px-4" })}
+            >
+              Đổi mục tiêu
+            </button>
+          </div>
         </div>
+        {message && (
+          <p role="status" className="mt-3 text-sm">
+            {message}
+          </p>
+        )}
         <p className="mt-4 text-lg">
           <span className="tabular-nums">
             {done}/{tasks.length}
@@ -356,6 +397,28 @@ export function StudyPlanner({ program, catalog, placementExamId }: Props) {
           </p>
         ) : null}
       </section>
+
+      {rescheduling && (
+        <RescheduleForm
+          plan={usablePlan}
+          catalog={catalog}
+          today={today}
+          onCancel={() => {
+            setRescheduling(false);
+            dateButton.current?.focus();
+          }}
+          onSaved={(persisted) => {
+            setRescheduling(false);
+            setSelected(null);
+            setMessage(
+              persisted
+                ? "Đã đổi ngày thi và giữ tiến độ hiện có."
+                : "Đã đổi ngày thi trong phiên này; trình duyệt chưa lưu được thay đổi.",
+            );
+            dateButton.current?.focus();
+          }}
+        />
+      )}
 
       <CatchUpPanel program={program} plan={usablePlan} catalog={catalog} today={today} />
 
