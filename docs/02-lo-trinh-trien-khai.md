@@ -28,6 +28,7 @@ Giai đoạn 4 ── Mở rộng: Nói, TOPIK I, EPS, app ───────
 > Bổ sung 2026-12-17: [flashcard gõ từ tiếng Hàn](12-flashcard-go-tu.md) từ nghĩa Việt, phản hồi chính tả và dùng chung lịch ôn hiện có.
 > Bổ sung 2026-12-17: [chu trình ôn câu](13-chu-trinh-on-cau.md) theo lịch 1/3/7/14/30 ngày, ưu tiên lỗi lặp, phiên 5/10 câu và làm lại toàn bộ câu sai sau tổng kết.
 > Bổ sung 2026-12-18: [đổi ngày thi giữ tiến độ](14-doi-ngay-thi-giu-tien-do.md), xem trước số ngày/nhiệm vụ và kiểm tra cấu hình mới nhất trước khi lưu.
+> Bổ sung 2026-12-19: [tìm kiếm sổ câu](15-tim-kiem-so-cau.md) theo mã/dạng/tên đề, hỗ trợ không dấu và xem thêm danh sách; phiên ôn dùng các câu phù hợp bộ lọc.
 
 | Giai đoạn | Hạng mục | Trạng thái |
 |---|---|---|
@@ -45,6 +46,7 @@ Giai đoạn 4 ── Mở rộng: Nói, TOPIK I, EPS, app ───────
 | 1 | Lý thuyết: từ vựng, Hán tự, ngữ pháp, bảng so sánh | ✅ |
 | 1 | Flashcard nhìn nghĩa Việt → gõ từ Hàn, kiểm tra chính tả và tự đánh giá mức nhớ | ✅ |
 | 1 | Ôn trắc nghiệm theo lịch, ưu tiên lỗi lặp, phiên 5/10 câu và làm lại mọi câu sai | ✅ |
+| 1 | Tìm trong sổ câu theo mã/dạng/tên đề, xóa bộ lọc và xem thêm từng 20 câu | ✅ |
 | 1 | Test trình độ (placement-01, 12 câu Đọc) | ✅ |
 | 1 | Blog: trang danh sách / chuyên mục / bài, SEO (metadata, JSON-LD, sitemap, robots), 5 bài đầu ([blog-spec](blog-spec.md)) | ✅ (bài nháp đã duyệt nội dung, chờ điền `reviewed_by`) |
 | 1 | Giao diện mới theo Figma: xanh da trời, Nunito, nút kiểu phím, mèo Topi; landing có câu làm thử thật và "Bài viết mới" | ✅ |

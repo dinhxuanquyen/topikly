@@ -11,6 +11,7 @@ import { PracticeRunner } from "./practice-runner";
 import { dueQuestionReviews, questionReviewSchedule } from "@/lib/practice/review-schedule";
 import { subscribeClock } from "@/components/progress/use-clock";
 import { useAuth } from "@/components/auth/auth-provider";
+import { matchesReviewSearch } from "@/lib/practice/review-search";
 
 export function ReviewNotebook({ program, catalog }: { program: string; catalog: ReviewItem[] }) {
   const { user } = useAuth();
@@ -30,6 +31,9 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
   const [limit, setLimit] = useState(5);
   const [skill, setSkill] = useState("");
   const [type, setType] = useState("");
+  const [query, setQuery] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [visible, setVisible] = useState(20);
   const [session, setSession] = useState<PublicQuestion[] | null>(null);
   const [busy, setBusy] = useState(false);
   const starting = useRef(false);
@@ -46,7 +50,9 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
     [program, catalog, history.answers, history.exams, now],
   );
   const matchesFilter = (item: ReviewItem) =>
-    (!skill || item.skill === skill) && (!type || item.type_code === type);
+    (!skill || item.skill === skill) &&
+    (!type || item.type_code === type) &&
+    matchesReviewSearch(item, query);
   const upcoming = schedule.filter((item) => item.dueAt > now && matchesFilter(item));
   useEffect(() => {
     if (!focusAfterAction.current) return;
@@ -56,7 +62,7 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
       : listHeading.current;
     heading?.focus();
   }, [session]);
-  const queue =
+  const unsearchedQueue =
     mode === "scheduled"
       ? dueQuestionReviews(schedule, now, { skill, type }).map((item) => ({
           ...item,
@@ -65,6 +71,12 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
       : mode === "exam"
         ? examReviewQueue(catalog, history, { skill, type })
         : reviewQueue(catalog, history.progress, { mode, skill, type });
+  const queue = unsearchedQueue.filter((item) => matchesReviewSearch(item, query));
+  const filtered = Boolean(skill || type || query.trim());
+  function changeMode(next: typeof mode) {
+    setMode(next);
+    setVisible(20);
+  }
   const types = [
     ...new Map(
       catalog.filter((q) => !skill || q.skill === skill).map((q) => [q.type_code, q.title]),
@@ -138,7 +150,7 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
           disabled={busy}
           variant={mode === "scheduled" ? "default" : "outline"}
           aria-pressed={mode === "scheduled"}
-          onClick={() => setMode("scheduled")}
+          onClick={() => changeMode("scheduled")}
         >
           Ôn theo lịch
         </Button>
@@ -147,7 +159,7 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
           className="min-h-11"
           variant={mode === "wrong" ? "default" : "outline"}
           aria-pressed={mode === "wrong"}
-          onClick={() => setMode("wrong")}
+          onClick={() => changeMode("wrong")}
         >
           Sai khi luyện
         </Button>
@@ -156,7 +168,7 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
           className="min-h-11"
           variant={mode === "exam" ? "default" : "outline"}
           aria-pressed={mode === "exam"}
-          onClick={() => setMode("exam")}
+          onClick={() => changeMode("exam")}
         >
           Sai trong đề thi
         </Button>
@@ -165,7 +177,7 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
           className="min-h-11"
           variant={mode === "marked" ? "default" : "outline"}
           aria-pressed={mode === "marked"}
-          onClick={() => setMode("marked")}
+          onClick={() => changeMode("marked")}
         >
           Đã đánh dấu
         </Button>
@@ -179,6 +191,7 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
           onChange={(e) => {
             setSkill(e.target.value);
             setType("");
+            setVisible(20);
           }}
         >
           <option value="">Nghe và Đọc</option>
@@ -190,7 +203,10 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
           aria-label="Dạng câu"
           className={selectClass + " min-w-0 flex-1"}
           value={type}
-          onChange={(e) => setType(e.target.value)}
+          onChange={(e) => {
+            setType(e.target.value);
+            setVisible(20);
+          }}
         >
           <option value="">Tất cả dạng câu</option>
           {types.map(([code, title]) => (
@@ -210,6 +226,47 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
           <option value={10}>10 câu/phiên</option>
         </select>
       </div>
+      <div className="space-y-2">
+        <label htmlFor="review-search" className="block text-sm font-semibold">
+          Tìm trong sổ câu
+        </label>
+        <div className="flex items-center gap-2">
+          <input
+            id="review-search"
+            ref={searchInput}
+            type="search"
+            maxLength={200}
+            value={query}
+            disabled={busy}
+            aria-describedby="review-search-help"
+            className={selectClass + " min-w-0 flex-1"}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setVisible(20);
+            }}
+          />
+          {filtered && (
+            <Button
+              variant="outline"
+              disabled={busy}
+              className="min-h-11 shrink-0"
+              onClick={() => {
+                setQuery("");
+                setSkill("");
+                setType("");
+                setVisible(20);
+                searchInput.current?.focus();
+              }}
+            >
+              Xóa bộ lọc
+            </Button>
+          )}
+        </div>
+        <p id="review-search-help" className="text-sm text-muted-foreground">
+          Tìm theo mã câu, mã dạng, tên dạng hoặc tên đề trong mục đang chọn. Có thể gõ tiếng Việt
+          không dấu; chưa tìm trong nội dung câu hỏi và lời giải.
+        </p>
+      </div>
       {error && (
         <p role="alert" className="text-coral-700">
           {error}
@@ -222,7 +279,7 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
       )}
       <section className="rounded-2xl bg-surface p-4 md:p-6" aria-label="Danh sách ôn tập">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-lg">
+          <p role="status" aria-atomic="true" className="text-lg">
             <strong className="text-3xl font-normal tabular-nums">{queue.length}</strong> câu{" "}
             {mode === "marked" ? "đã đánh dấu" : mode === "scheduled" ? "đến hạn" : "cần ôn"}
           </p>
@@ -237,7 +294,7 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
         {!queue.length ? (
           <div className="space-y-3">
             <p>
-              {skill || type
+              {filtered
                 ? "Không có câu phù hợp với bộ lọc này."
                 : mode === "scheduled"
                   ? "Chưa có câu đến hạn. Câu đã làm sẽ được lên lịch từ lịch sử luyện tập và đề thi còn lưu."
@@ -256,7 +313,7 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
           </div>
         ) : (
           <ul className="divide-y divide-border">
-            {queue.slice(0, 20).map((q) => (
+            {queue.slice(0, visible).map((q) => (
               <li key={q.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <p className="font-semibold">
@@ -296,10 +353,22 @@ function ReviewNotebookContent({ program, catalog }: { program: string; catalog:
           </ul>
         )}
         {queue.length > 20 && (
-          <p className="mt-3 text-sm text-muted-foreground">
-            Hiển thị 20/{queue.length} câu theo thứ tự ưu tiên. Làm xong một phiên rồi quay lại để
-            ôn tiếp.
-          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground tabular-nums">
+              Hiển thị {Math.min(visible, queue.length)}/{queue.length} câu theo thứ tự ưu tiên.
+              Phiên ôn bắt đầu từ các câu đầu danh sách phù hợp.
+            </p>
+            {visible < queue.length && (
+              <Button
+                variant="outline"
+                disabled={busy}
+                className="min-h-11"
+                onClick={() => setVisible((count) => count + 20)}
+              >
+                Xem thêm {Math.min(20, queue.length - visible)} câu
+              </Button>
+            )}
+          </div>
         )}
         {mode === "scheduled" && (
           <div className="mt-4 space-y-2 text-sm leading-6 text-muted-foreground">
